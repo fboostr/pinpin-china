@@ -28,7 +28,7 @@ body {
   overflow-x: hidden;
 }
 
-#app { min-height: 100%; display: flex; flex-direction: column; }
+#app { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
 .hidden { display: none !important; }
 
 /* ---------- 顶部栏 ---------- */
@@ -75,6 +75,7 @@ body {
 /* ---------- 游戏区 ---------- */
 #game {
   flex: 1;
+  min-height: 0;
   display: flex;
   gap: 16px;
   padding: 16px;
@@ -83,6 +84,7 @@ body {
 #board-wrap {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   background: var(--card);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -93,14 +95,14 @@ body {
 }
 #board {
   width: 100%;
-  height: auto;
-  max-height: 78vh;
+  height: 100%;
   touch-action: none;
 }
 
 #tray-wrap {
   width: 270px;
   flex-shrink: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--card);
@@ -179,6 +181,13 @@ body {
   50% { fill: #ffe7a8; }
 }
 .slot-done { opacity: 0; }
+/* 困难档：国界外框剑影（同色填充+同色描边，缝合省界内线，叠成整块国土轮廓） */
+.silhouette {
+  fill: #e4ebf2;
+  stroke: #e4ebf2;
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}
 .slot-name {
   font-size: 13px;
   fill: #9aa9b8;
@@ -206,6 +215,8 @@ body {
 /* ---------- 开始 / 选难度 ---------- */
 #start-screen {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -289,9 +300,9 @@ body {
 /* ---------- 响应式：窄屏把托盘移到下方 ---------- */
 @media (max-width: 820px) {
   #game { flex-direction: column; }
-  #tray-wrap { width: 100%; max-height: 32vh; }
+  #board-wrap { flex: 1; }
+  #tray-wrap { width: 100%; height: 34vh; flex: none; flex-shrink: 0; }
   #tray { grid-template-columns: repeat(4, 1fr); }
-  #board { max-height: 56vh; }
   #difficulty-cards { gap: 12px; }
   .diff-card { width: 88%; max-width: 320px; }
 }

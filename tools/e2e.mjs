@@ -59,12 +59,13 @@ const browser = await puppeteer.launch({
     "--disable-setuid-sandbox",
     "--disable-gpu",
     "--disable-dev-shm-usage",
-    "--window-size=1400,1700",
+    "--window-size=1366,768",
   ],
 });
 try {
   const page = await browser.newPage();
-  await page.setViewport({ width: 1400, height: 1700 });
+  // 故意用较矮的视口，以便验证「画布不超出视口、托盘内部滚动」（bug 1）
+  await page.setViewport({ width: 1366, height: 768 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(INDEX, { waitUntil: "networkidle0" });
@@ -83,6 +84,21 @@ try {
   check(!!hasNanhai, "南海诸岛装饰已渲染");
   const trayCount = await page.$$eval("#tray .piece", (e) => e.length);
   check(trayCount === 34, `托盘 34 个拼块（实际 ${trayCount}）`);
+
+  // 布局贴合（bug 1）：34 块拼图下，地图仍在视口内、整页不出现纵向滚动
+  const layout = await page.evaluate(() => {
+    const b = document.getElementById("board").getBoundingClientRect();
+    return {
+      boardBottom: b.bottom,
+      boardTop: b.top,
+      innerH: window.innerHeight,
+      scrollH: document.documentElement.scrollHeight,
+    };
+  });
+  check(layout.boardTop >= 0 && layout.boardBottom <= layout.innerH + 2,
+    `地图完整落在视口内（top ${layout.boardTop.toFixed(0)}, bottom ${layout.boardBottom.toFixed(0)} ≤ ${layout.innerH}）`);
+  check(layout.scrollH <= layout.innerH + 2,
+    `整页无纵向滚动（scrollHeight ${layout.scrollH} ≤ 视口 ${layout.innerH}）`);
 
   // 正确吸附
   await dragProvince(page, "510000"); // 四川
@@ -119,6 +135,22 @@ try {
   await page.waitForFunction(() => /第 2\//.test(document.getElementById("stat-level").textContent), { timeout: 4000 });
   const lvl1 = await page.$eval("#stat-level", (e) => e.textContent);
   check(/第 2\//.test(lvl1), `拼完首关自动进入第 2 关（${lvl1}）`);
+
+  // --- 困难档：国界外框剑影（bug 2） ---
+  await page.click("#btn-home");
+  await page.waitForSelector("#difficulty-cards .diff-card");
+  await page.click(".diff-hard");
+  await page.waitForSelector("#board .silhouette");
+  const sil = await page.$$eval("#board .silhouette", (e) => e.length);
+  const hardSlots = await page.$$eval("#board .slot", (e) => e.length);
+  check(sil === 34, `困难档底图为 34 段剑影轮廓（实际 ${sil}）`);
+  check(hardSlots === 0, `困难档不显示省界槽位（slot 数 ${hardSlots}）`);
+  const hardNames = await page.$$eval("#board .slot-name", (e) => e.length);
+  check(hardNames === 0, "困难档不显示省名");
+  await dragProvince(page, "510000"); // 四川
+  await page.waitForFunction(() => document.querySelectorAll(".layer-placed .placed").length >= 1, { timeout: 4000 });
+  const hardPlaced = await page.$$eval(".layer-placed .placed", (e) => e.length);
+  check(hardPlaced === 1, "困难档拖到正确位置仍能吸附放置");
 
   // --- 整局通关（中等档，34 省全拖一遍） ---
   await page.click("#btn-home");
