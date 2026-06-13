@@ -10,6 +10,7 @@ PP.DIFFICULTIES = {
     age: "3-6 岁 · 学龄前",
     desc: "按七大区一关一关来，省份带拼音、点一点会读名字，吸附范围大",
     outline: true,        // 显示灰色省界底图
+    outlineMode: "slots", // 底图样式：每个省一个灰色槽位
     outlineNames: true,   // 底图槽位上标省名（最易：照着名字放）
     pieceName: true,      // 拼块显示省名
     piecePinyin: true,    // 拼块显示拼音
@@ -26,6 +27,7 @@ PP.DIFFICULTIES = {
     age: "6-10 岁 · 小学",
     desc: "一次拼全 34 个省，底图只有空白轮廓，看名字找位置",
     outline: true,
+    outlineMode: "slots",
     outlineNames: false,
     pieceName: true,
     piecePinyin: false,
@@ -40,8 +42,9 @@ PP.DIFFICULTIES = {
     label: "困难",
     emoji: "🐉",
     age: "高手挑战",
-    desc: "空白地图、不显示名字、要放得准，还会计时和记错误",
-    outline: false,
+    desc: "只有国界外框、不显示名字、要放得准，还会计时和记错误",
+    outline: true,
+    outlineMode: "silhouette", // 底图样式：整块国界外框剑影（无省界内线）
     outlineNames: false,
     pieceName: false,
     piecePinyin: false,

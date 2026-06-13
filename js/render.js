@@ -24,8 +24,14 @@ PP.Render = {
     const gPlaced = el("g", { class: "layer-placed" });
     const gFx = el("g", { class: "layer-fx" });
 
-    // 底图轮廓（每个省的灰色槽位）
-    if (diff.outline) {
+    // 底图轮廓
+    if (diff.outline && diff.outlineMode === "silhouette") {
+      // 困难档：同色填充叠成国界外框剑影（无省界内线、无名称）
+      for (const p of data.provinces) {
+        gOutline.appendChild(el("path", { d: p.path, class: "silhouette" }));
+      }
+    } else if (diff.outline) {
+      // 简单/中等：每个省一个灰色槽位
       for (const p of data.provinces) {
         const slot = el("path", { d: p.path, class: "slot", "data-id": p.id });
         gOutline.appendChild(slot);
@@ -108,7 +114,10 @@ PP.Render = {
   },
 
   // 当前棋盘像素 / viewBox 单位 的缩放比
+  // 用真实 CTM 缩放（getScreenCTM().a），棋盘留白时也准确；CTM 不可用时回退按宽度估算
   boardScale() {
+    const m = this.board.getScreenCTM();
+    if (m && m.a) return m.a;
     const rect = this.board.getBoundingClientRect();
     return rect.width / window.MAP_DATA.width;
   },
