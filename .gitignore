@@ -1,0 +1,7 @@
+# 开发期依赖（运行时不需要）
+tools/node_modules/
+tools/package-lock.json
+
+# 系统/编辑器
+.DS_Store
+*.log

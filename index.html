@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>拼拼中国 · 中国地图拼图</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部栏 -->
+    <header id="topbar" class="hidden">
+      <div class="brand">🧩 拼拼中国</div>
+      <div id="stats">
+        <span id="stat-level" class="stat"></span>
+        <span id="stat-progress" class="stat"></span>
+        <span id="stat-timer" class="stat hidden">⏱️ 00:00</span>
+        <span id="stat-errors" class="stat hidden">❌ 0</span>
+      </div>
+      <div class="actions">
+        <button id="btn-restart" class="btn btn-ghost" type="button">重玩</button>
+        <button id="btn-home" class="btn btn-ghost" type="button">换难度</button>
+        <button id="btn-mute" class="btn btn-ghost" type="button" title="开关读音">🔊</button>
+      </div>
+    </header>
+
+    <!-- 游戏区 -->
+    <main id="game" class="hidden">
+      <div id="board-wrap">
+        <svg id="board" viewBox="0 0 1000 820" aria-label="中国地图拼图棋盘"></svg>
+      </div>
+      <aside id="tray-wrap">
+        <div id="tray-hint">把右边的省份拖到地图上的正确位置 👇</div>
+        <div id="tray"></div>
+      </aside>
+    </main>
+
+    <!-- 开始 / 选难度 -->
+    <section id="start-screen">
+      <h1>🧩 拼拼中国</h1>
+      <p class="subtitle">拖一拖，把每个省份送回家，认识我们的祖国地图 🇨🇳</p>
+      <div id="difficulty-cards"></div>
+      <p class="tip">提示：低难度有拼音和读音，越往上提示越少、越有挑战。</p>
+    </section>
+
+    <!-- 通关 -->
+    <section id="win-screen" class="hidden">
+      <div class="win-card">
+        <div class="win-emoji">🎉</div>
+        <h2>太棒啦，拼好啦！</h2>
+        <div id="win-stats"></div>
+        <div class="win-actions">
+          <button id="btn-again" class="btn btn-primary" type="button">再玩一次</button>
+          <button id="btn-change" class="btn btn-ghost" type="button">换个难度</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 数据与脚本（经典脚本，便于 file:// 直接双击打开） -->
+  <script src="data/provinces.js"></script>
+  <script src="js/difficulty.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
