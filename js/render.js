@@ -53,15 +53,20 @@ PP.Render = {
     // 南海诸岛（静态装饰，始终显示，体现完整版图）
     if (data.nanhai) {
       const box = data.nanhai.box;
+      const s = box.scale || 1; // 内嵌小图整体等比缩放系数（避免压住台湾）
       const g = el("g", {
         class: "nanhai",
         transform: `translate(${box.x},${box.y})`,
       });
-      g.appendChild(
+      // 矩形 + 岛屿 path 一起等比缩放（path 用原始坐标，必须随框缩放否则溢出）
+      const shape = el("g", { transform: `scale(${s})` });
+      shape.appendChild(
         el("rect", { x: 0, y: 0, width: box.w, height: box.h, class: "nanhai-box" })
       );
-      g.appendChild(el("path", { d: data.nanhai.path, class: "nanhai-path" }));
-      const label = el("text", { x: box.w / 2, y: box.h - 8, class: "nanhai-label" });
+      shape.appendChild(el("path", { d: data.nanhai.path, class: "nanhai-path" }));
+      g.appendChild(shape);
+      // 标签按缩放后尺寸定位，字号不随缩放（保持可读）
+      const label = el("text", { x: (box.w * s) / 2, y: box.h * s - 8, class: "nanhai-label" });
       label.textContent = "南海诸岛";
       g.appendChild(label);
       gOutline.appendChild(g);
