@@ -11,7 +11,7 @@
 //
 // 产物 data/puzzles/*.js 已入库，普通用户无需跑本脚本。
 
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, readFileSync, readdirSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { geoConicEqualArea, geoPath, geoBounds } from "d3-geo";
@@ -25,18 +25,43 @@ const W = 1000;
 const H = 820;
 const PADDING = 24;
 
-// 起步集：地市划分规整、数量适中、无特殊行政结构的「干净」省份。
-// 排除直辖市（下辖是区）、海南（含三沙/南海诸岛会拉爆投影）、港澳台。
-// 想增删省份只改这张表即可。
+// 常规省/自治区（地市划分规整、无特殊行政结构）：目前覆盖 26 个。
+// 排除直辖市（下辖是区）、海南（含三沙/南海诸岛会拉爆投影）、港澳台（数据缺失/需特殊源）。
+// 想增删省份只改这张表即可；拼音与 tools/build-map.mjs 的 META 保持一致。
 const PROVINCES = {
-  "410000": { name: "河南", pinyin: "hé nán" },
-  "370000": { name: "山东", pinyin: "shān dōng" },
+  // 华北
   "130000": { name: "河北", pinyin: "hé běi" },
+  "140000": { name: "山西", pinyin: "shān xī" },
+  "150000": { name: "内蒙古", pinyin: "nèi měng gǔ" },
+  // 东北
+  "210000": { name: "辽宁", pinyin: "liáo níng" },
+  "220000": { name: "吉林", pinyin: "jí lín" },
+  "230000": { name: "黑龙江", pinyin: "hēi lóng jiāng" },
+  // 华东
   "320000": { name: "江苏", pinyin: "jiāng sū" },
   "330000": { name: "浙江", pinyin: "zhè jiāng" },
   "340000": { name: "安徽", pinyin: "ān huī" },
   "350000": { name: "福建", pinyin: "fú jiàn" },
+  "360000": { name: "江西", pinyin: "jiāng xī" },
+  "370000": { name: "山东", pinyin: "shān dōng" },
+  // 华中
+  "410000": { name: "河南", pinyin: "hé nán" },
+  "420000": { name: "湖北", pinyin: "hú běi" },
+  "430000": { name: "湖南", pinyin: "hú nán" },
+  // 华南
   "440000": { name: "广东", pinyin: "guǎng dōng" },
+  "450000": { name: "广西", pinyin: "guǎng xī" },
+  // 西南
+  "510000": { name: "四川", pinyin: "sì chuān" },
+  "520000": { name: "贵州", pinyin: "guì zhōu" },
+  "530000": { name: "云南", pinyin: "yún nán" },
+  "540000": { name: "西藏", pinyin: "xī zàng" },
+  // 西北
+  "610000": { name: "陕西", pinyin: "shǎn xī" },
+  "620000": { name: "甘肃", pinyin: "gān sù" },
+  "630000": { name: "青海", pinyin: "qīng hǎi" },
+  "640000": { name: "宁夏", pinyin: "níng xià" },
+  "650000": { name: "新疆", pinyin: "xīn jiāng" },
 };
 
 // 地市块上色调色板（与 js/difficulty.js 的 PP.PIECE_PALETTE 保持一致；相邻地市尽量不撞色）
@@ -178,4 +203,45 @@ for (const [adcode, meta] of Object.entries(PROVINCES)) {
 }
 
 console.log(`\n完成：${ok}/${Object.keys(PROVINCES).length} 个省，输出至 ${OUT_DIR}`);
+
+// 自动把分省数据的 <script> 标签注入 index.html 的标记区间（以 data/puzzles 实际产物为准，
+// 按 adcode 升序，与运行时 buildProvinceGrid 的排序一致；这样增删省份只改 PROVINCES 表即可）。
+syncIndexHtml();
+
+function syncIndexHtml() {
+  const indexPath = resolve(__dirname, "..", "index.html");
+  const START = "<!-- puzzles:start";
+  const END = "<!-- puzzles:end -->";
+  let html;
+  try {
+    html = readFileSync(indexPath, "utf8");
+  } catch {
+    console.warn(`⚠ 未找到 ${indexPath}，跳过 <script> 标签注入`);
+    return;
+  }
+  if (!html.includes(START) || !html.includes(END)) {
+    console.warn(`⚠ index.html 缺少 ${START} … ${END} 标记，跳过自动注入（请手动添加标记）`);
+    return;
+  }
+  const files = readdirSync(OUT_DIR)
+    .filter((f) => /^\d+\.js$/.test(f))
+    .sort((a, b) => a.localeCompare(b));
+  const tags = files
+    .map((f) => `  <script src="data/puzzles/${f}"></script>`)
+    .join("\n");
+  const block =
+    `${START} —— 由 tools/build-provinces.mjs 自动维护，勿手改 -->\n` +
+    `${tags}\n  ${END}`;
+  const next = html.replace(
+    /<!-- puzzles:start[\s\S]*?<!-- puzzles:end -->/,
+    block
+  );
+  if (next !== html) {
+    writeFileSync(indexPath, next);
+    console.log(`✓ 已注入 ${files.length} 个分省 <script> 标签到 index.html`);
+  } else {
+    console.log(`· index.html 已是最新（${files.length} 个分省标签）`);
+  }
+}
+
 process.exit(ok === Object.keys(PROVINCES).length ? 0 : 1);
