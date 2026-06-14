@@ -27,17 +27,24 @@ function check(cond, msg) {
   if (!cond) failed++;
 }
 
+// 拖一块（全国省份或分省地市）到它在棋盘上的正确位置；centroid 同时从两套数据里找
 async function dragProvince(page, id) {
   const piece = await page.$(`.piece[data-id="${id}"]`);
   if (!piece) throw new Error("托盘里找不到拼块 " + id);
   await piece.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = await piece.boundingBox();
   const target = await page.evaluate((pid) => {
-    const p = window.MAP_DATA.provinces.find((x) => x.id === pid);
+    let item = (window.MAP_DATA?.provinces || []).find((x) => x.id === pid);
+    if (!item) {
+      for (const p of Object.values(window.PROVINCE_PUZZLES || {})) {
+        const f = p.pieces.find((x) => x.id === pid);
+        if (f) { item = f; break; }
+      }
+    }
     const board = document.getElementById("board");
     const pt = board.createSVGPoint();
-    pt.x = p.centroid[0];
-    pt.y = p.centroid[1];
+    pt.x = item.centroid[0];
+    pt.y = item.centroid[1];
     const sp = pt.matrixTransform(board.getScreenCTM());
     return { x: sp.x, y: sp.y };
   }, id);
@@ -45,6 +52,19 @@ async function dragProvince(page, id) {
   await page.mouse.down();
   await page.mouse.move(target.x, target.y, { steps: 6 });
   await page.mouse.up();
+}
+
+// 首页 → 拼全国 → 选难度界面
+async function gotoNationalDifficulty(page) {
+  await page.waitForSelector(".mode-card.mode-national");
+  await page.click(".mode-card.mode-national");
+  await page.waitForSelector("#difficulty-cards .diff-card");
+}
+// 首页 → 分省拼图 → 选省份界面
+async function gotoProvince(page) {
+  await page.waitForSelector(".mode-card.mode-province");
+  await page.click(".mode-card.mode-province");
+  await page.waitForSelector("#province-cards .prov-card");
 }
 
 import { mkdtempSync } from "node:fs";
@@ -70,8 +90,13 @@ try {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(INDEX, { waitUntil: "networkidle0" });
 
+  // --- 首页玩法卡 ---
+  await page.waitForSelector("#mode-cards .mode-card");
+  const modeCards = await page.$$eval("#mode-cards .mode-card", (els) => els.length);
+  check(modeCards === 2, `首页玩法卡 2 张（实际 ${modeCards}）`);
+
   // --- 选难度界面 ---
-  await page.waitForSelector("#difficulty-cards .diff-card");
+  await gotoNationalDifficulty(page);
   const cards = await page.$$eval("#difficulty-cards .diff-card", (els) => els.length);
   check(cards === 3, `难度卡片 3 张（实际 ${cards}）`);
 
@@ -124,7 +149,7 @@ try {
 
   // --- 简单档：分关推进 ---
   await page.click("#btn-home");
-  await page.waitForSelector("#difficulty-cards .diff-card");
+  await gotoNationalDifficulty(page);
   await page.click(".diff-easy");
   await page.waitForSelector("#stat-level");
   const lvl0 = await page.$eval("#stat-level", (e) => e.textContent);
@@ -138,7 +163,7 @@ try {
 
   // --- 困难档：国界外框剑影（bug 2） ---
   await page.click("#btn-home");
-  await page.waitForSelector("#difficulty-cards .diff-card");
+  await gotoNationalDifficulty(page);
   await page.click(".diff-hard");
   await page.waitForSelector("#board .silhouette");
   const sil = await page.$$eval("#board .silhouette", (e) => e.length);
@@ -154,7 +179,7 @@ try {
 
   // --- 整局通关（中等档，34 省全拖一遍） ---
   await page.click("#btn-home");
-  await page.waitForSelector("#difficulty-cards .diff-card");
+  await gotoNationalDifficulty(page);
   await page.click(".diff-medium");
   await page.waitForSelector("#tray .piece");
   const allIds = await page.evaluate(() => window.MAP_DATA.provinces.map((p) => p.id));
@@ -162,6 +187,29 @@ try {
   await page.waitForSelector("#win-screen:not(.hidden)", { timeout: 6000 });
   const win = await page.$("#win-screen:not(.hidden)");
   check(!!win, "全部 34 省拼好后弹出通关界面");
+
+  // --- 分省拼图：河南（省外框 + 地市块 + 整局通关） ---
+  await page.click("#btn-change"); // 通关界面「回主菜单」
+  await gotoProvince(page);
+  const provCards = await page.$$eval("#province-cards .prov-card", (e) => e.length);
+  check(provCards >= 1, `省份卡片至少 1 张（实际 ${provCards}）`);
+  const hasHenan = await page.$('.prov-card[data-id="410000"]');
+  check(!!hasHenan, "省份网格含河南");
+  await page.click('.prov-card[data-id="410000"]');
+  await page.waitForSelector("#board .province-outline");
+  const outlineCount = await page.$$eval("#board .province-outline", (e) => e.length);
+  check(outlineCount === 1, `分省底图只有一条省外框（实际 ${outlineCount}）`);
+  const provSlots = await page.$$eval("#board .slot", (e) => e.length);
+  check(provSlots === 0, `分省模式不画地市槽位（slot 数 ${provSlots}）`);
+  const provNanhai = await page.$("#board .nanhai");
+  check(!provNanhai, "分省模式不渲染南海诸岛装饰");
+  const henanIds = await page.evaluate(() => window.PROVINCE_PUZZLES["410000"].pieces.map((p) => p.id));
+  const provTray = await page.$$eval("#tray .piece", (e) => e.length);
+  check(provTray === henanIds.length, `托盘地市数与数据一致（${provTray}/${henanIds.length}）`);
+  for (const id of henanIds) await dragProvince(page, id);
+  await page.waitForSelector("#win-screen:not(.hidden)", { timeout: 8000 });
+  const provWin = await page.$("#win-screen:not(.hidden)");
+  check(!!provWin, "河南全部地市拼好后弹出通关界面");
 
   check(errors.length === 0, `运行期无 JS 报错${errors.length ? "：" + errors.join("; ") : ""}`);
 

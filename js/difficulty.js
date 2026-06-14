@@ -56,6 +56,24 @@ PP.DIFFICULTIES = {
   },
 };
 
+// 分省拼图：单档固定配置。只给省外轮廓作参考，地市块带名、按省尺度自适应吸附。
+// 与全国三档并列，但不分关、不计时、不显拼音。snap 仅作兜底，运行时由各省 snapHint 覆盖。
+PP.PROVINCE_DIFF = {
+  key: "province",
+  label: "分省",
+  emoji: "🗺️",
+  outline: true,
+  outlineMode: "province", // 单条省外框（实际由 dataset.outline 驱动渲染）
+  outlineNames: false,
+  pieceName: true,       // 地市块显名
+  piecePinyin: false,    // 地市暂不显拼音
+  speakOnPlace: true,    // 放对读出地市名
+  speakOnPick: true,     // 拿起也读，帮助认地市
+  snap: 28,              // 兜底值；实际用 dataset.snap（各省 snapHint）
+  byRegion: false,
+  timer: false,
+};
+
 // 简单档分关顺序（由近及远、由熟到生的一种自然顺序）
 PP.REGION_ORDER = ["东北", "华北", "华东", "华中", "华南", "西南", "西北"];
 
@@ -69,3 +87,9 @@ PP.REGION_COLORS = {
   西南: "#f08a4b",
   西北: "#8bc34a",
 };
+
+// 分省拼图地市块调色板（地市无七大区概念，按 colorIndex 取色；与 tools/build-provinces.mjs 保持一致）
+PP.PIECE_PALETTE = [
+  "#f4b942", "#5b9be8", "#ec7d7d", "#4cc1a1", "#b07be0", "#f08a4b",
+  "#8bc34a", "#26c6da", "#ff8a80", "#9575cd", "#4db6ac", "#ffb74d",
+];

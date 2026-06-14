@@ -17,11 +17,15 @@ function fmtTime(sec) {
 }
 
 PP.Game = class {
-  constructor(diffKey, onWin) {
-    this.diff = PP.DIFFICULTIES[diffKey];
+  // diff：难度配置对象（PP.DIFFICULTIES[key] 或 PP.PROVINCE_DIFF）
+  // dataset：{ width,height,items[],outline,nanhai,byRegionCapable,snap?,name? }
+  constructor(diff, dataset, onWin) {
+    this.diff = diff;
+    this.dataset = dataset;
     this.onWin = onWin;
+    this.snap = dataset.snap != null ? dataset.snap : diff.snap;
     this.byId = {};
-    for (const p of window.MAP_DATA.provinces) this.byId[p.id] = p;
+    for (const p of dataset.items) this.byId[p.id] = p;
 
     this.placed = new Set();
     this.errors = 0;
@@ -29,35 +33,36 @@ PP.Game = class {
     this.timerId = null;
     this.drag = null; // 当前拖拽状态
 
-    // 大区分关：按既定顺序，过滤出真正有省份的区
-    this.regions = PP.REGION_ORDER.filter((r) =>
-      window.MAP_DATA.provinces.some((p) => p.region === r)
-    );
+    // 大区分关：仅全国数据集（byRegionCapable）且难度开启时启用
+    this.byRegion = !!(diff.byRegion && dataset.byRegionCapable);
+    this.regions = this.byRegion
+      ? PP.REGION_ORDER.filter((r) => dataset.items.some((p) => p.region === r))
+      : [];
     this.regionIndex = 0;
   }
 
   start() {
-    PP.Render.buildBoard(this.diff);
+    PP.Render.buildBoard(this.diff, this.dataset);
     this._toggleStat("stat-timer", this.diff.timer);
     this._toggleStat("stat-errors", this.diff.timer);
     if (this.diff.timer) this._startTimer();
     this.loadLevel();
   }
 
-  // 当前这一关需要拼的省份
+  // 当前这一关需要拼的块（全国分关取当前大区；其余取全部）
   currentBatch() {
-    if (this.diff.byRegion) {
+    if (this.byRegion) {
       const r = this.regions[this.regionIndex];
-      return window.MAP_DATA.provinces.filter((p) => p.region === r);
+      return this.dataset.items.filter((p) => p.region === r);
     }
-    return window.MAP_DATA.provinces.slice();
+    return this.dataset.items.slice();
   }
 
   loadLevel() {
     const batch = this.currentBatch();
     const remaining = batch.filter((p) => !this.placed.has(p.id));
 
-    if (this.diff.byRegion) {
+    if (this.byRegion) {
       PP.Render.highlightRegion(
         this.regions[this.regionIndex],
         batch.map((p) => p.id)
@@ -119,7 +124,7 @@ PP.Game = class {
 
     this.drag = null;
 
-    if (dist <= this.diff.snap) {
+    if (dist <= this.snap) {
       clone.remove();
       this._place(p, pieceEl);
     } else {
@@ -151,7 +156,7 @@ PP.Game = class {
   }
 
   _checkProgress() {
-    if (this.diff.byRegion) {
+    if (this.byRegion) {
       const batch = this.currentBatch();
       const done = batch.every((p) => this.placed.has(p.id));
       if (done) {
@@ -162,7 +167,7 @@ PP.Game = class {
           this._win();
         }
       }
-    } else if (this.placed.size === window.MAP_DATA.provinces.length) {
+    } else if (this.placed.size === this.dataset.items.length) {
       this._win();
     }
   }
@@ -174,9 +179,10 @@ PP.Game = class {
     if (this.onWin) {
       this.onWin({
         diff: this.diff,
+        dataset: this.dataset,
         elapsed: this.elapsed,
         errors: this.errors,
-        total: window.MAP_DATA.provinces.length,
+        total: this.dataset.items.length,
       });
     }
   }
@@ -213,15 +219,19 @@ PP.Game = class {
     const elProg = document.getElementById("stat-progress");
     const elErr = document.getElementById("stat-errors");
 
-    if (this.diff.byRegion) {
+    if (this.byRegion) {
       const r = this.regions[this.regionIndex];
       const batch = this.currentBatch();
       const done = batch.filter((p) => this.placed.has(p.id)).length;
       elLevel.textContent = `第 ${this.regionIndex + 1}/${this.regions.length} 关 · ${r}`;
       elProg.textContent = `本关 ${done}/${batch.length}`;
     } else {
-      elLevel.textContent = this.diff.emoji + " " + this.diff.label;
-      elProg.textContent = `已拼 ${this.placed.size}/${window.MAP_DATA.provinces.length}`;
+      // 分省显省名（🗺️ 河南），全国显难度（🦊 中等）
+      const title = this.dataset.byRegionCapable
+        ? this.diff.emoji + " " + this.diff.label
+        : this.diff.emoji + " " + (this.dataset.name || this.diff.label);
+      elLevel.textContent = title;
+      elProg.textContent = `已拼 ${this.placed.size}/${this.dataset.items.length}`;
     }
     if (elErr) elErr.textContent = "❌ " + this.errors;
   }
