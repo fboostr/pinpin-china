@@ -1,11 +1,14 @@
-// main.js —— 入口：选难度、开局、通关、重玩、换难度、读音开关
+// main.js —— 入口：选玩法/难度/省份、开局、通关、重玩、回主菜单、读音开关
 (function () {
   PP.Speaker.init();
 
   let game = null;
-  let currentDiff = null;
+  let currentDiff = null;     // 当前难度配置对象
+  let currentDataset = null;  // 当前数据集（全国 / 某省）
 
   const startScreen = document.getElementById("start-screen");
+  const difficultyScreen = document.getElementById("difficulty-screen");
+  const provinceScreen = document.getElementById("province-screen");
   const winScreen = document.getElementById("win-screen");
   const topbar = document.getElementById("topbar");
   const gameEl = document.getElementById("game");
@@ -14,7 +17,65 @@
     elem.classList.toggle("hidden", !visible);
   }
 
-  // 选难度卡片
+  // 切换主界面：mode（首页选玩法）/ difficulty / province / game
+  function showScreen(which) {
+    show(startScreen, which === "mode");
+    show(difficultyScreen, which === "difficulty");
+    show(provinceScreen, which === "province");
+    show(winScreen, false);
+    show(topbar, which === "game");
+    show(gameEl, which === "game");
+  }
+
+  // ---- 数据集：全国 / 某省，统一形状供 Game/Render 使用 ----
+  function nationalDataset() {
+    return {
+      width: window.MAP_DATA.width,
+      height: window.MAP_DATA.height,
+      items: window.MAP_DATA.provinces,
+      outline: null,
+      nanhai: window.MAP_DATA.nanhai,
+      byRegionCapable: true,
+    };
+  }
+  function provinceDataset(adcode) {
+    const p = window.PROVINCE_PUZZLES[adcode];
+    return {
+      width: p.width,
+      height: p.height,
+      items: p.pieces,
+      outline: p.outline,
+      nanhai: null,
+      byRegionCapable: false,
+      snap: p.snapHint, // 按省尺度自适应吸附
+      name: p.name,
+    };
+  }
+
+  // ---- 玩法卡（首页）----
+  function buildModeCards() {
+    const wrap = document.getElementById("mode-cards");
+    wrap.innerHTML = "";
+    const modes = [
+      { key: "national", emoji: "🇨🇳", label: "拼全国", desc: "把 34 个省级行政区拼回祖国版图，分三档难度" },
+      { key: "province", emoji: "🗺️", label: "分省拼图", desc: "选一个省，把它的各个地级市拼成全省地图" },
+    ];
+    for (const m of modes) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "diff-card mode-card mode-" + m.key;
+      card.innerHTML =
+        `<div class="diff-emoji">${m.emoji}</div>` +
+        `<div class="diff-label">${m.label}</div>` +
+        `<div class="diff-desc">${m.desc}</div>`;
+      card.addEventListener("click", () =>
+        showScreen(m.key === "national" ? "difficulty" : "province")
+      );
+      wrap.appendChild(card);
+    }
+  }
+
+  // ---- 全国难度卡 ----
   function buildCards() {
     const wrap = document.getElementById("difficulty-cards");
     wrap.innerHTML = "";
@@ -28,25 +89,50 @@
         `<div class="diff-label">${d.label}</div>` +
         `<div class="diff-age">${d.age}</div>` +
         `<div class="diff-desc">${d.desc}</div>`;
-      card.addEventListener("click", () => startGame(key));
+      card.addEventListener("click", () => startGame(d, nationalDataset()));
       wrap.appendChild(card);
     }
   }
 
-  function startGame(key) {
+  // ---- 省份选择网格 ----
+  function buildProvinceGrid() {
+    const wrap = document.getElementById("province-cards");
+    wrap.innerHTML = "";
+    const list = Object.values(window.PROVINCE_PUZZLES || {}).sort((a, b) =>
+      String(a.id).localeCompare(String(b.id))
+    );
+    if (list.length === 0) {
+      wrap.innerHTML = '<p class="tip">暂无分省数据，请先运行 tools/build-provinces.mjs。</p>';
+      return;
+    }
+    for (const p of list) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "prov-card";
+      card.dataset.id = p.id;
+      card.innerHTML =
+        `<div class="prov-name">${p.name}</div>` +
+        `<div class="prov-count">${p.pieces.length} 个地市</div>`;
+      card.addEventListener("click", () => startGame(PP.PROVINCE_DIFF, provinceDataset(p.id)));
+      wrap.appendChild(card);
+    }
+  }
+
+  function startGame(diff, dataset) {
     if (game) game.destroy();
-    currentDiff = key;
-    show(startScreen, false);
-    show(winScreen, false);
-    show(topbar, true);
-    show(gameEl, true);
-    game = new PP.Game(key, onWin);
+    currentDiff = diff;
+    currentDataset = dataset;
+    showScreen("game");
+    game = new PP.Game(diff, dataset, onWin);
     game.start();
   }
 
   function onWin(stats) {
     const box = document.getElementById("win-stats");
-    let html = `<p class="win-line">你认识了全部 ${stats.total} 个省级行政区，真厉害！🇨🇳</p>`;
+    const isProvince = !stats.dataset.byRegionCapable;
+    let html = isProvince
+      ? `<p class="win-line">你把 ${stats.dataset.name} 的 ${stats.total} 个地市都拼好啦！🎈</p>`
+      : `<p class="win-line">你认识了全部 ${stats.total} 个省级行政区，真厉害！🇨🇳</p>`;
     if (stats.diff.timer) {
       const m = Math.floor(stats.elapsed / 60);
       const s = stats.elapsed % 60;
@@ -55,7 +141,7 @@
         `<span>⏱️ 用时 ${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}</span>` +
         `<span>❌ 放错 ${stats.errors} 次</span>` +
         `</div>`;
-    } else if (stats.diff.key === "medium") {
+    } else if (stats.diff.key === "medium" || isProvince) {
       html += `<div class="win-metrics"><span>❌ 放错 ${stats.errors} 次</span></div>`;
     }
     box.innerHTML = html;
@@ -65,17 +151,16 @@
   function goHome() {
     if (game) game.destroy();
     game = null;
-    show(winScreen, false);
-    show(topbar, false);
-    show(gameEl, false);
-    show(startScreen, true);
+    showScreen("mode");
   }
 
   // 按钮
-  document.getElementById("btn-restart").addEventListener("click", () => startGame(currentDiff));
+  document.getElementById("btn-restart").addEventListener("click", () => startGame(currentDiff, currentDataset));
   document.getElementById("btn-home").addEventListener("click", goHome);
-  document.getElementById("btn-again").addEventListener("click", () => startGame(currentDiff));
+  document.getElementById("btn-again").addEventListener("click", () => startGame(currentDiff, currentDataset));
   document.getElementById("btn-change").addEventListener("click", goHome);
+  document.getElementById("btn-back-diff").addEventListener("click", () => showScreen("mode"));
+  document.getElementById("btn-back-prov").addEventListener("click", () => showScreen("mode"));
 
   const muteBtn = document.getElementById("btn-mute");
   muteBtn.addEventListener("click", () => {
@@ -86,5 +171,8 @@
     muteBtn.classList.add("hidden");
   }
 
+  buildModeCards();
   buildCards();
+  buildProvinceGrid();
+  showScreen("mode");
 })();

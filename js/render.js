@@ -12,33 +12,56 @@ function el(tag, attrs) {
 PP.Render = {
   board: null,
   layers: null,
+  currentWidth: 1000,
+
+  // 按区域上色：有 region（全国省份）走七大区配色；否则（分省地市）按 colorIndex/索引取调色板
+  pieceColor(item, idx) {
+    if (item.region) return PP.REGION_COLORS[item.region] || "#7bc4a4";
+    const pal = PP.PIECE_PALETTE || ["#7bc4a4"];
+    const i = item.colorIndex != null ? item.colorIndex : idx || 0;
+    return pal[i % pal.length];
+  },
 
   // 搭建棋盘：底图轮廓（可选）、南海诸岛装饰、放置层、特效层
-  buildBoard(diff) {
-    const data = window.MAP_DATA;
+  // dataset：{ width,height,items[],outline,nanhai,byRegionCapable } —— 全国与分省统一形状
+  buildBoard(diff, dataset) {
+    // 兜底：未显式传 dataset 时按全国数据构造（正常路径由 main.js 传入）
+    const data = dataset || {
+      width: window.MAP_DATA.width,
+      height: window.MAP_DATA.height,
+      items: window.MAP_DATA.provinces,
+      outline: null,
+      nanhai: window.MAP_DATA.nanhai,
+      byRegionCapable: true,
+    };
     const board = document.getElementById("board");
     board.innerHTML = "";
     this.board = board;
+    this.currentWidth = data.width || 1000;
+    board.setAttribute("viewBox", `0 0 ${data.width || 1000} ${data.height || 820}`);
 
     const gOutline = el("g", { class: "layer-outline" });
     const gPlaced = el("g", { class: "layer-placed" });
     const gFx = el("g", { class: "layer-fx" });
 
     // 底图轮廓
-    if (diff.outline && diff.outlineMode === "silhouette") {
+    if (data.outline) {
+      // 分省：只画一条省最外轮廓作参考框（不画地市槽位，玩家凭地市形状判断落位）
+      gOutline.appendChild(el("path", { d: data.outline, class: "province-outline" }));
+    } else if (diff.outline && diff.outlineMode === "silhouette") {
       // 困难档：同色填充叠成国界外框剑影（无省界内线、无名称）
-      for (const p of data.provinces) {
+      for (const p of data.items) {
         gOutline.appendChild(el("path", { d: p.path, class: "silhouette" }));
       }
     } else if (diff.outline) {
       // 简单/中等：每个省一个灰色槽位
-      for (const p of data.provinces) {
+      for (const p of data.items) {
         const slot = el("path", { d: p.path, class: "slot", "data-id": p.id });
         gOutline.appendChild(slot);
       }
       // 槽位省名（最简单档用：照着名字放）
       if (diff.outlineNames) {
-        for (const p of data.provinces) {
+        for (const p of data.items) {
           const t = el("text", {
             x: p.centroid[0],
             y: p.centroid[1],
@@ -88,9 +111,9 @@ PP.Render = {
     });
   },
 
-  // 把一个省正式放上棋盘（放对时调用）
+  // 把一块（省/地市）正式放上棋盘（放对时调用）
   placeProvince(p) {
-    const color = PP.REGION_COLORS[p.region] || "#7bc4a4";
+    const color = this.pieceColor(p);
     const path = el("path", {
       d: p.path,
       class: "placed",
@@ -124,7 +147,7 @@ PP.Render = {
     const m = this.board.getScreenCTM();
     if (m && m.a) return m.a;
     const rect = this.board.getBoundingClientRect();
-    return rect.width / window.MAP_DATA.width;
+    return rect.width / (this.currentWidth || 1000);
   },
 
   // 生成托盘里的一个拼块（紧凑展示，按难度决定是否带名/拼音）
@@ -143,7 +166,7 @@ PP.Render = {
     });
     const path = el("path", {
       d: p.path,
-      fill: PP.REGION_COLORS[p.region] || "#7bc4a4",
+      fill: this.pieceColor(p),
       class: "piece-path",
     });
     svg.appendChild(path);
@@ -178,7 +201,7 @@ PP.Render = {
     svg.classList.add("drag-clone");
     const path = el("path", {
       d: p.path,
-      fill: PP.REGION_COLORS[p.region] || "#7bc4a4",
+      fill: this.pieceColor(p),
       class: "piece-path",
     });
     svg.appendChild(path);

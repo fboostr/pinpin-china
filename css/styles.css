@@ -188,6 +188,13 @@ body {
   stroke-width: 0.75;
   stroke-linejoin: round;
 }
+/* 分省：仅一条省最外轮廓作参考框 */
+.province-outline {
+  fill: #eef3f8;
+  stroke: #aebfce;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
 .slot-name {
   font-size: 13px;
   fill: #9aa9b8;
@@ -212,8 +219,8 @@ body {
 .nanhai-path { fill: #d7e3ef; stroke: #b7c7d6; stroke-width: 0.6; }
 .nanhai-label { font-size: 11px; fill: #8a99a8; text-anchor: middle; }
 
-/* ---------- 开始 / 选难度 ---------- */
-#start-screen {
+/* ---------- 开始 / 选玩法 / 选难度 / 选省份 ---------- */
+.screen {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -224,17 +231,50 @@ body {
   text-align: center;
   padding: 30px 18px;
   gap: 6px;
+  position: relative;
 }
-#start-screen h1 { font-size: 40px; margin: 0; }
+.screen h1 { font-size: 40px; margin: 0; }
 .subtitle { color: var(--ink-soft); font-size: 16px; margin: 4px 0 18px; }
 .tip { color: var(--ink-soft); font-size: 13px; margin-top: 18px; }
 
-#difficulty-cards {
+/* 返回按钮（选难度 / 选省份左上角） */
+.screen-back { position: absolute; top: 18px; left: 18px; }
+
+#difficulty-cards,
+#mode-cards {
   display: flex;
   gap: 18px;
   flex-wrap: wrap;
   justify-content: center;
 }
+
+/* 玩法卡（首页两张，略宽） */
+.mode-card { width: 260px; }
+.mode-national:hover { border-color: #ec7d7d; }
+.mode-province:hover { border-color: #8bc34a; }
+
+/* 省份选择网格 */
+#province-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 720px;
+}
+.prov-card {
+  background: var(--card);
+  border: 3px solid transparent;
+  border-radius: 16px;
+  padding: 18px 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.12s, border-color 0.15s;
+  font-family: inherit;
+  color: inherit;
+}
+.prov-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+.prov-name { font-size: 22px; font-weight: 800; }
+.prov-count { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
 .diff-card {
   width: 220px;
   background: var(--card);
