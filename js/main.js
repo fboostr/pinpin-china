@@ -6,6 +6,32 @@
   let currentDiff = null;     // 当前难度配置对象
   let currentDataset = null;  // 当前数据集（全国 / 某省）
 
+  // 中国国旗 SVG（替代 🇨🇳 emoji——Windows 字体不含国旗字形，emoji 会退化显示成 "CN"）。
+  // 用内联 SVG 保证全平台像素级一致；尺寸随所在容器 font-size（1em）缩放。
+  function star(cx, cy, r, deg) {           // 单颗黄色五角星 polygon
+    const pts = [];
+    for (let i = 0; i < 5; i++) {
+      const a = ((-90 + deg) + i * 144) * Math.PI / 180;
+      pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+    }
+    return `<polygon points="${pts.join(" ")}"/>`;
+  }
+  // 小星朝向大星中心 (5,5)：旋转角取 atan2 指向角，使一只星尖对准大星
+  function smallStar(cx, cy) {
+    const deg = Math.atan2(5 - cy, 5 - cx) * 180 / Math.PI + 90;
+    return star(cx, cy, 1, deg);
+  }
+  const CN_FLAG_SVG =
+    `<svg class="cn-flag" viewBox="0 0 30 20" role="img" aria-label="中国国旗">` +
+    `<rect width="30" height="20" fill="#de2910"/>` +
+    `<g fill="#ffde00">` +
+      star(5, 5, 3, 0) +        // 大星
+      smallStar(10, 2) +        // 4 颗小星，星尖均指向大星
+      smallStar(12, 4) +
+      smallStar(12, 7) +
+      smallStar(10, 9) +
+    `</g></svg>`;
+
   const startScreen = document.getElementById("start-screen");
   const difficultyScreen = document.getElementById("difficulty-screen");
   const provinceScreen = document.getElementById("province-screen");
@@ -57,7 +83,7 @@
     const wrap = document.getElementById("mode-cards");
     wrap.innerHTML = "";
     const modes = [
-      { key: "national", emoji: "🇨🇳", label: "拼全国", desc: "把 34 个省级行政区拼回祖国版图，分三档难度" },
+      { key: "national", emoji: CN_FLAG_SVG, label: "拼全国", desc: "把 34 个省级行政区拼回祖国版图，分三档难度" },
       { key: "province", emoji: "🗺️", label: "分省拼图", desc: "选一个省，把它的各个地级市拼成全省地图" },
     ];
     for (const m of modes) {
@@ -132,7 +158,7 @@
     const isProvince = !stats.dataset.byRegionCapable;
     let html = isProvince
       ? `<p class="win-line">你把 ${stats.dataset.name} 的 ${stats.total} 个地市都拼好啦！🎈</p>`
-      : `<p class="win-line">你认识了全部 ${stats.total} 个省级行政区，真厉害！🇨🇳</p>`;
+      : `<p class="win-line">你认识了全部 ${stats.total} 个省级行政区，真厉害！${CN_FLAG_SVG}</p>`;
     if (stats.diff.timer) {
       const m = Math.floor(stats.elapsed / 60);
       const s = stats.elapsed % 60;
@@ -170,6 +196,10 @@
   if (!PP.Speaker.supported) {
     muteBtn.classList.add("hidden");
   }
+
+  // 副标题里的国旗占位回填（与玩法卡共用同一份 SVG，保持单一来源）
+  const subtitleFlag = document.querySelector(".subtitle-flag");
+  if (subtitleFlag) subtitleFlag.innerHTML = CN_FLAG_SVG;
 
   buildModeCards();
   buildCards();
