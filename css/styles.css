@@ -293,6 +293,10 @@ body {
 .diff-medium:hover { border-color: #5b9be8; }
 .diff-hard:hover { border-color: #ec7d7d; }
 .diff-emoji { font-size: 48px; }
+.diff-emoji .icon-china { width: 58px; height: 46px; display: block; margin: 0 auto; }
+.diff-emoji .icon-province { width: 48px; height: 48px; display: block; margin: 0 auto; }
+.win-china { width: 22px; height: 18px; display: inline-block; vertical-align: middle; margin-left: 2px; }
+.inline-china { width: 24px; height: 19px; display: inline-block; vertical-align: middle; margin-left: 2px; }
 .diff-label { font-size: 24px; font-weight: 800; margin-top: 4px; }
 .diff-age { font-size: 13px; color: var(--accent-dark); font-weight: 600; margin: 4px 0 10px; }
 .diff-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.5; }

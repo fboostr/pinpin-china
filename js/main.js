@@ -57,15 +57,25 @@
     const wrap = document.getElementById("mode-cards");
     wrap.innerHTML = "";
     const modes = [
-      { key: "national", emoji: "🇨🇳", label: "拼全国", desc: "把 34 个省级行政区拼回祖国版图，分三档难度" },
-      { key: "province", emoji: "🗺️", label: "分省拼图", desc: "选一个省，把它的各个地级市拼成全省地图" },
+      {
+        key: "national",
+        icon: '<svg viewBox="0 0 100 80" class="icon-china" aria-label="中国地图"><path d="M70,3 L86,8 L90,16 L88,22 L92,28 L86,30 L90,34 L86,38 L90,44 L88,50 L82,56 L74,60 L64,62 L54,60 L40,54 L28,46 L12,34 L4,22 L8,10 L22,4 L44,2 L60,2 Z" fill="#de2910" stroke="#c41e1e" stroke-width="0.5" stroke-linejoin="round"/><ellipse cx="62" cy="66" rx="5" ry="3" fill="#de2910"/><ellipse cx="94" cy="52" rx="3" ry="5" fill="#de2910" transform="rotate(-15,94,52)"/></svg>',
+        label: "拼全国",
+        desc: "把 34 个省级行政区拼回祖国版图，分三档难度"
+      },
+      {
+        key: "province",
+        icon: '<svg viewBox="0 0 48 48" class="icon-province" aria-label="分省地图"><rect x="4" y="6" width="32" height="28" rx="3" fill="none" stroke="#8bc34a" stroke-width="2.5" stroke-linejoin="round"/><path d="M4,14 L20,6 L36,14" fill="none" stroke="#8bc34a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="20" cy="22" r="4" fill="#8bc34a"/><path d="M20,26 L20,34" stroke="#8bc34a" stroke-width="2.5" stroke-linecap="round"/><circle cx="20" cy="36" r="1.5" fill="#8bc34a"/><rect x="36" y="10" width="8" height="4" rx="1" fill="#8bc34a" opacity="0.5"/><rect x="36" y="16" width="8" height="4" rx="1" fill="#8bc34a" opacity="0.5"/><rect x="36" y="22" width="8" height="4" rx="1" fill="#8bc34a" opacity="0.5"/></svg>',
+        label: "分省拼图",
+        desc: "选一个省，把它的各个地级市拼成全省地图"
+      },
     ];
     for (const m of modes) {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "diff-card mode-card mode-" + m.key;
       card.innerHTML =
-        `<div class="diff-emoji">${m.emoji}</div>` +
+        `<div class="diff-emoji">${m.icon}</div>` +
         `<div class="diff-label">${m.label}</div>` +
         `<div class="diff-desc">${m.desc}</div>`;
       card.addEventListener("click", () =>
@@ -132,7 +142,7 @@
     const isProvince = !stats.dataset.byRegionCapable;
     let html = isProvince
       ? `<p class="win-line">你把 ${stats.dataset.name} 的 ${stats.total} 个地市都拼好啦！🎈</p>`
-      : `<p class="win-line">你认识了全部 ${stats.total} 个省级行政区，真厉害！🇨🇳</p>`;
+      : `<p class="win-line">你认识了全部 ${stats.total} 个省级行政区，真厉害！<svg class="win-china" viewBox="0 0 100 80" aria-label="中国地图"><path d="M70,3 L86,8 L90,16 L88,22 L92,28 L86,30 L90,34 L86,38 L90,44 L88,50 L82,56 L74,60 L64,62 L54,60 L40,54 L28,46 L12,34 L4,22 L8,10 L22,4 L44,2 L60,2 Z" fill="#de2910" stroke="#c41e1e" stroke-width="0.5" stroke-linejoin="round"/><ellipse cx="62" cy="66" rx="5" ry="3" fill="#de2910"/><ellipse cx="94" cy="52" rx="3" ry="5" fill="#de2910" transform="rotate(-15,94,52)"/></svg></p>`;
     if (stats.diff.timer) {
       const m = Math.floor(stats.elapsed / 60);
       const s = stats.elapsed % 60;
