@@ -5,3 +5,10 @@ tools/package-lock.json
 # 系统/编辑器
 .DS_Store
 *.log
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
